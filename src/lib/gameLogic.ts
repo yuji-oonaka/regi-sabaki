@@ -1,0 +1,241 @@
+export type CoinValue = 1 | 5 | 10 | 50 | 100 | 500;
+export type Coin = { id: number; value: CoinValue; x: number; y: number; rotation: number; size: number };
+export type GameMode = 'count' | 'change' | 'flash';
+
+export type CustomerData = {
+  coins: Coin[];
+  total: number;       // トレー上の硬貨合計
+  billAmount?: number; // お釣りモード時の「お会計額」
+  answer: number;      // プレイヤーが入力すべき正解金額
+  seconds: number;
+  hideAfter?: number;  // フラッシュ記憶モード時の目隠し秒数
+};
+
+type CustomerTier = {
+  minCustomer: number;
+  minCoins: number;
+  maxCoins: number;
+  seconds: number;
+  values: CoinValue[];
+  label: string;
+  mood: string;
+  require500?: boolean;
+};
+
+const tiers: CustomerTier[] = [
+  {
+    minCustomer: 1,
+    minCoins: 2,
+    maxCoins: 4,
+    seconds: 8,
+    values: [500, 100, 50, 10, 1],
+    label: '慣らし客',
+    mood: 'ゆっくり',
+  },
+  {
+    minCustomer: 4,
+    minCoins: 5,
+    maxCoins: 9,
+    seconds: 10,
+    values: [100, 50, 10, 5, 1, 1],
+    label: '小銭多め',
+    mood: '細かいお会計',
+  },
+  {
+    minCustomer: 7,
+    minCoins: 4,
+    maxCoins: 6,
+    seconds: 5.5,
+    values: [500, 100, 50, 10, 5, 1],
+    label: '急いでる客',
+    mood: 'お急ぎ！',
+  },
+  {
+    minCustomer: 10,
+    minCoins: 6,
+    maxCoins: 10,
+    seconds: 9.0,
+    values: [100, 50, 10, 5, 1],
+    label: 'ジャラ銭客',
+    mood: '財布パンパン！',
+    require500: true,
+  },
+];
+
+export const getCustomerTier = (number: number): CustomerTier => {
+  if (number <= 3) return tiers[0];
+  if (number <= 6) return tiers[Math.random() < 0.7 ? 1 : 0];
+  if (number <= 9) {
+    const r = Math.random();
+    return r < 0.5 ? tiers[2] : r < 0.85 ? tiers[1] : tiers[0];
+  }
+  const r = Math.random();
+  if (r < 0.35) return tiers[3];
+  if (r < 0.65) return tiers[2];
+  if (r < 0.9) return tiers[1];
+  return tiers[0];
+};
+
+const sizeByValue: Record<CoinValue, number> = { 1: 58, 5: 64, 10: 70, 50: 66, 100: 70, 500: 82 };
+
+function placeCoins(values: CoinValue[]): Coin[] {
+  // シャッフル
+  const shuffled = [...values];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+
+  const placed: Coin[] = [];
+  for (let i = 0; i < shuffled.length; i++) {
+    const value = shuffled[i];
+    const size = sizeByValue[value];
+    const radius = size / 2;
+    let point = { x: 50, y: 50 };
+    for (let attempt = 0; attempt < 50; attempt++) {
+      const x = 15 + Math.random() * 70;
+      const y = 24 + Math.random() * 52;
+      const clear = placed.every((coin) => {
+        const dx = ((x - coin.x) / 100) * 330;
+        const dy = ((y - coin.y) / 100) * 185;
+        return Math.hypot(dx, dy) >= (radius + coin.size / 2) * 0.75;
+      });
+      point = { x, y };
+      if (clear) break;
+    }
+    placed.push({ id: i, value, ...point, rotation: Math.random() * 360, size });
+  }
+  return placed;
+}
+
+/**
+ * 現実的な「お釣り計算」の出題を生成する
+ * - パターン1: 大玉（500円や100円）で支払って10円単位のお釣りをもらう
+ * - パターン2: お釣りが100円・50円・10円ピッタリになるように端数を足して出す（現場あるある）
+ */
+function generateRealisticChange(number: number): { values: CoinValue[]; billAmount: number; answer: number } {
+  const isTrickCustomer = Math.random() < 0.55; // 55%は「お釣りキリよくする端数出し客」
+
+  if (isTrickCustomer) {
+    // 目標のお釣り（スッキリした硬貨1〜2枚になる金額）
+    const cleanChanges = number <= 4 ? [50, 100, 10, 20] : [100, 50, 150, 200, 30, 500];
+    const targetChange = cleanChanges[Math.floor(Math.random() * cleanChanges.length)];
+
+    // ベースの大玉（500円 or 100円×2〜4）
+    const baseCoins: CoinValue[] =
+      targetChange >= 100 || Math.random() < 0.6 ? [500] : [100, 100];
+
+    // 客が追加で出す端数小銭（お釣りをスッキリさせるため）
+    const extraOptions: CoinValue[][] =
+      number <= 5
+        ? [[10], [10, 10], [50], [5], [1, 1, 1]]
+        : [[10, 10, 10], [50, 10], [5, 1, 1], [10, 5], [1, 1, 1, 1]];
+    const extras = extraOptions[Math.floor(Math.random() * extraOptions.length)];
+
+    const values = [...baseCoins, ...extras];
+    const total = values.reduce((a, b) => a + b, 0);
+    const billAmount = total - targetChange;
+
+    if (billAmount > 0) {
+      return { values, billAmount, answer: targetChange };
+    }
+  }
+
+  // パターン1: 500円玉1〜2枚や100円玉数枚でポンと払う（現実の買い物額）
+  const bigCoinSets: CoinValue[][] =
+    number <= 4
+      ? [[100], [100, 100], [500]]
+      : [[500], [500, 100], [100, 100, 100], [500, 500]];
+  const values = bigCoinSets[Math.floor(Math.random() * bigCoinSets.length)];
+  const total = values.reduce((a, b) => a + b, 0);
+
+  // 買い物らしい10円単位（後半はたまに1円単位）の請求額を作る
+  const step = number >= 8 && Math.random() < 0.35 ? 1 : 10;
+  const minBill = Math.max(step, Math.floor(total * 0.25 / step) * step);
+  const maxBill = Math.max(minBill + step, Math.floor((total - step) / step) * step);
+  const stepsCount = Math.max(1, Math.floor((maxBill - minBill) / step));
+  const billAmount = minBill + Math.floor(Math.random() * stepsCount) * step;
+
+  return {
+    values,
+    billAmount,
+    answer: total - billAmount,
+  };
+}
+
+export function generateCustomer(number: number, mode: GameMode = 'count'): CustomerData {
+  const tier = getCustomerTier(number);
+
+  // お釣り暗算モードは現実的な支払いパターンで生成
+  if (mode === 'change') {
+    const realistic = generateRealisticChange(number);
+    const coins = placeCoins(realistic.values);
+    const total = realistic.values.reduce((sum, v) => sum + v, 0);
+    return {
+      coins,
+      total,
+      billAmount: realistic.billAmount,
+      answer: realistic.answer,
+      seconds: tier.seconds + 2.0,
+    };
+  }
+
+  const minC = mode === 'flash' ? Math.min(3, tier.minCoins) : tier.minCoins;
+  const maxC = mode === 'flash' ? Math.min(6, tier.maxCoins) : tier.maxCoins;
+  const count = minC + Math.floor(Math.random() * (maxC - minC + 1));
+
+  const values: CoinValue[] = [];
+  let count500 = 0;
+
+  if (tier.require500) {
+    values.push(500);
+    count500 = 1;
+  }
+
+  while (values.length < count) {
+    const candidate = tier.values[Math.floor(Math.random() * tier.values.length)];
+    if (candidate === 500 && count500 >= 2) continue;
+    if (candidate === 500) count500++;
+    values.push(candidate);
+  }
+
+  const placed = placeCoins(values);
+  const total = values.reduce((sum, value) => sum + value, 0);
+
+  if (mode === 'flash') {
+    // 進行度に応じてシャッタースピードが速くなる（1.8秒 → 1.4秒 → 1.1秒）
+    const hideAfter = number <= 5 ? 1.8 : number <= 10 ? 1.4 : 1.1;
+    return {
+      coins: placed,
+      total,
+      answer: total,
+      seconds: tier.seconds + 1.0,
+      hideAfter,
+    };
+  }
+
+  return {
+    coins: placed,
+    total,
+    answer: total,
+    seconds: tier.seconds,
+  };
+}
+
+export function calcBrainAge(avgSeconds: number, bestCombo: number, targetCustomers: number): {
+  age: number;
+  grade: 'S' | 'A' | 'B';
+  comment: string;
+} {
+  const speedPenalty = Math.max(0, (avgSeconds - 2.3) * 11);
+  const comboBonus = bestCombo >= targetCustomers ? -5 : 0;
+  const age = Math.min(75, Math.max(20, Math.round(20 + speedPenalty + comboBonus)));
+
+  if (age <= 26 && bestCombo >= targetCustomers) {
+    return { age, grade: 'S', comment: '神速のワーキングメモリ！前頭前野がフル稼働中！' };
+  }
+  if (age <= 38) {
+    return { age, grade: 'A', comment: 'キレキレの判断力！現場エース級の処理スピードです' };
+  }
+  return { age, grade: 'B', comment: '堅実なレジさばき！次はスピードを意識してみよう' };
+}

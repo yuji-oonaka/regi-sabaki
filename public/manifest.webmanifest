@@ -1,0 +1,31 @@
+{
+  "name": "レジさばき | 瞬間暗算・脳トレアクション",
+  "short_name": "レジさばき",
+  "description": "小銭を瞬時に見極めてレジをさばく、スマホ向け瞬間暗算脳トレゲーム。",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1713",
+  "theme_color": "#0b1713",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

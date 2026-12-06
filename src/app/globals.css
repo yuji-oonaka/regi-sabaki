@@ -1,0 +1,118 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+    color-scheme: dark;
+}
+
+/* 全要素のボックスサイズ統一とタップ時の青いハイライト除去 */
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: #091613;
+}
+
+body {
+    font-family: ui-rounded, 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', system-ui, sans-serif;
+}
+
+button {
+    touch-action: manipulation;
+    font: inherit;
+}
+
+/* iPhoneのノッチ・ホームバー領域（セーフエリア）対応 */
+.safe-screen {
+    padding-top: max(10px, env(safe-area-inset-top));
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+/* コイントレーの質感と立体リム */
+.coin-tray {
+    background: radial-gradient(ellipse at 50% 0%, #254b40 0%, #17372f 44%, #102a25 100%);
+    box-shadow:
+        inset 0 3px 12px #071a16,
+        inset 0 0 0 2px #49706455,
+        0 10px 26px #0005;
+}
+
+.tray-rim {
+    box-shadow:
+        inset 0 0 0 5px #ffffff0a,
+        inset 0 0 0 7px #071a16aa;
+}
+
+/* 硬貨の落とし影 */
+.coin-face {
+    filter: drop-shadow(0 5px 3px #0008);
+}
+
+/* パネルのガラス風ダークグリーン背景 */
+.glass {
+    background: linear-gradient(145deg, #142720, #0e1d18);
+    border: 1px solid #ffffff12;
+    box-shadow: 0 12px 28px #0003;
+}
+
+/* テンキー（数字・クリア）の立体ボタン */
+.key {
+    background: linear-gradient(180deg, #253a32, #1b2d27);
+    border: 1px solid #ffffff13;
+    box-shadow: 0 3px 0 #091611;
+    transition: transform 0.08s, background 0.08s;
+}
+
+.key:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #091611;
+    background: #385247;
+}
+
+/* 決定ボタン（ゴールド） */
+.key-main {
+    background: linear-gradient(180deg, #f5b84a, #df8d27);
+    color: #241806;
+    border: 1px solid #ffd57b;
+    box-shadow: 0 3px 0 #8a5019;
+}
+
+.key-main:active {
+    background: #ffd073;
+    box-shadow: 0 1px 0 #8a5019;
+}
+
+/* 硬貨出現時のドロップアニメーション */
+@keyframes coin-drop {
+    from {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.85) rotate(-16deg);
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+.coin-animate {
+    animation: coin-drop 0.22s cubic-bezier(0.2, 0.75, 0.3, 1) both;
+}
+
+/* 残り時間ピンチ時の点滅 */
+@keyframes pulse-soft {
+    50% {
+        opacity: 0.65;
+    }
+}
+
+.timer-low {
+    animation: pulse-soft 0.7s infinite;
+}
