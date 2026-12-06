@@ -166,6 +166,22 @@ export default function Home() {
     playCoin();
   };
 
+  // ゲームを中断または終了後にトップ画面（メニュー選択）へ戻る
+  const backToTop = useCallback(() => {
+    stopBgm();
+    setCustomerNo(1);
+    setClearedCount(0);
+    setTotalElapsed(0);
+    setCustomer(INITIAL_CUSTOMER);
+    setRemaining(INITIAL_CUSTOMER.seconds);
+    setTrayHidden(false);
+    setQueue(2);
+    setCombo(0);
+    setScore(0);
+    setInput("");
+    setScreen("title");
+  }, []);
+
   const onKey = async (key: string) => {
     await unlockAudio();
     if (screen !== "playing") return;
@@ -266,9 +282,19 @@ export default function Home() {
               ? `あと ${remainingTarget} 人`
               : `ノルマ ${TARGET_CUSTOMERS} 人`}
           </span>
-          <span className="text-[9px] font-bold tracking-[.15em] text-white/35">
-            BRAIN LAB
-          </span>
+          {screen === "playing" ? (
+            <button
+              type="button"
+              onClick={backToTop}
+              className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-[#f5e9c9] transition hover:bg-white/15 active:scale-95"
+            >
+              トップへ
+            </button>
+          ) : (
+            <span className="text-[9px] font-bold tracking-[.15em] text-white/35">
+              BRAIN LAB
+            </span>
+          )}
         </div>
       </div>
 
@@ -329,6 +355,7 @@ export default function Home() {
           bestScore={Math.max(score, bestScore)}
           bestCombo={Math.max(combo, bestCombo)}
           onStart={() => void startGame()}
+          onBackToTop={backToTop}
         />
       )}
     </main>

@@ -36,6 +36,7 @@ export default function ResultModal({
   bestScore,
   bestCombo,
   onStart,
+  onBackToTop,
 }: {
   mode: ModalMode;
   gameMode: GameMode;
@@ -47,6 +48,7 @@ export default function ResultModal({
   bestScore: number;
   bestCombo: number;
   onStart: () => void;
+  onBackToTop: () => void;
 }) {
   const brainResult =
     mode === "clear"
@@ -193,21 +195,31 @@ export default function ResultModal({
           </>
         )}
 
-        <button
-          onClick={onStart}
-          className="key-main mt-5 h-13 w-full rounded-2xl py-3.5 text-base font-black tracking-widest"
-        >
-          {mode === "title"
-            ? `${currentModeInfo.title}を開始`
-            : "別のメニュー / 再挑戦"}
-        </button>
-
-        {mode !== "title" && (
+        {mode === "title" ? (
           <button
             type="button"
-            onClick={() => onSelectGameMode(gameMode)}
-            className="mt-2 hidden"
-          />
+            onClick={onStart}
+            className="key-main mt-5 h-13 w-full rounded-2xl py-3.5 text-base font-black tracking-widest"
+          >
+            {`${currentModeInfo.title}を開始`}
+          </button>
+        ) : (
+          <div className="mt-5 grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={onBackToTop}
+              className="key rounded-2xl py-3.5 text-sm font-black tracking-wider text-[#e5efe8]"
+            >
+              トップに戻る
+            </button>
+            <button
+              type="button"
+              onClick={onStart}
+              className="key-main rounded-2xl py-3.5 text-sm font-black tracking-wider"
+            >
+              再挑戦
+            </button>
+          </div>
         )}
 
         <div className="mt-3 text-[9px] font-medium tracking-widest text-white/30">
