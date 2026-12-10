@@ -3,7 +3,7 @@
 import { useId } from 'react';
 import type { CoinValue } from '@/lib/gameLogic';
 
-export default function CoinSvg({ value, size }: { value: CoinValue; size: number }) {
+export default function CoinSvg({ value, size = 64 }: { value: CoinValue; size?: number }) {
   const rawId = useId();
   const uid = `coin-${value}-${rawId.replace(/[^a-zA-Z0-9]/g, '')}`;
 
@@ -57,13 +57,12 @@ export default function CoinSvg({ value, size }: { value: CoinValue; size: numbe
     50: {
       light: '#f2f5f8',
       mid: '#cfd7df',
-      baseDark: '#9aa4b0',
       dark: '#9aa4b0',
       rim: '#687380',
       embossFill: '#d4dce3',
       embossHighlight: '#ffffff',
       embossShadow: '#5e6975',
-    } as never,
+    },
     100: {
       light: '#f5f8fa',
       mid: '#d4dce3',
