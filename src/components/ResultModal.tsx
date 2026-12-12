@@ -118,12 +118,12 @@ export default function ResultModal({
                     type="button"
                     onClick={() => onSelectDifficulty(d.id)}
                     className={`rounded-xl py-1.5 transition-all ${selected
-                        ? d.id === "hard"
-                          ? "bg-rose-500 text-white shadow"
-                          : d.id === "easy"
-                            ? "bg-sky-400 text-[#0c222b] shadow"
-                            : "bg-[#ffd276] text-[#1b2015] shadow"
-                        : "text-[#9cb4a6] hover:text-white"
+                      ? d.id === "hard"
+                        ? "bg-rose-500 text-white shadow"
+                        : d.id === "easy"
+                          ? "bg-sky-400 text-[#0c222b] shadow"
+                          : "bg-[#ffd276] text-[#1b2015] shadow"
+                      : "text-[#9cb4a6] hover:text-white"
                       }`}
                   >
                     <div className="text-xs font-black leading-tight">
@@ -150,8 +150,8 @@ export default function ResultModal({
                     type="button"
                     onClick={() => onSelectGameMode(m.id)}
                     className={`rounded-2xl border px-3.5 py-2 transition-all ${selected
-                        ? "border-[#ffd276] bg-[#ffd276]/15 shadow-md"
-                        : "border-white/10 bg-black/20 opacity-80 hover:opacity-100"
+                      ? "border-[#ffd276] bg-[#ffd276]/15 shadow-md"
+                      : "border-white/10 bg-black/20 opacity-80 hover:opacity-100"
                       }`}
                   >
                     <div className="flex items-center justify-between">
@@ -160,8 +160,8 @@ export default function ResultModal({
                       </span>
                       <span
                         className={`rounded-full px-2 py-0.5 text-[10px] font-black ${selected
-                            ? "bg-[#ffd276] text-[#1b2015]"
-                            : "bg-white/10 text-[#bed0c4]"
+                          ? "bg-[#ffd276] text-[#1b2015]"
+                          : "bg-white/10 text-[#bed0c4]"
                           }`}
                       >
                         {m.tag}
