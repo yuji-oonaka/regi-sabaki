@@ -7,6 +7,8 @@ type CustomerBarProps = {
   remaining: number;
   duration: number;
   billAmount?: number;
+  noTimeLimit?: boolean;
+  hasBills?: boolean;
 };
 
 export default function CustomerBar({
@@ -16,10 +18,12 @@ export default function CustomerBar({
   remaining,
   duration,
   billAmount,
+  noTimeLimit = false,
+  hasBills = false,
 }: CustomerBarProps) {
-  const ratio = Math.max(0, Math.min(1, remaining / duration));
-  const urgent = ratio < 0.28;
-  const warning = ratio < 0.55;
+  const ratio = noTimeLimit ? 1 : Math.max(0, Math.min(1, remaining / duration));
+  const urgent = !noTimeLimit && ratio < 0.28;
+  const warning = !noTimeLimit && ratio < 0.55;
   const avatar = urgent ? "💢" : warning ? "😰" : "🧑🏻‍💼";
   const isChangeMode = typeof billAmount === "number";
 
@@ -52,7 +56,7 @@ export default function CustomerBar({
           </div>
         ) : (
           <span className="rounded-full bg-white/5 px-2.5 py-1 text-[10px] font-bold text-[#d2c8a8]">
-            {mood}
+            {noTimeLimit ? "時間制限なし" : mood}
           </span>
         )}
       </div>
@@ -60,11 +64,12 @@ export default function CustomerBar({
       {/* 制限時間プログレスバー */}
       <div className="relative h-2 overflow-hidden rounded-full bg-black/35">
         <div
-          className={`h-full rounded-full transition-[width] duration-100 ${
-            urgent
+          className={`h-full rounded-full transition-[width] duration-100 ${noTimeLimit
+            ? "bg-gradient-to-r from-sky-400 to-teal-300"
+            : urgent
               ? "bg-rose-400 timer-low"
               : "bg-gradient-to-r from-emerald-400 to-lime-300"
-          }`}
+            }`}
           style={{ width: `${ratio * 100}%` }}
         />
       </div>
@@ -72,10 +77,20 @@ export default function CustomerBar({
       {/* 残り秒数表示 */}
       <div className="mt-1 flex items-center justify-between text-[10px] font-black tabular-nums">
         <span className="text-[#8da69a]">
-          {isChangeMode ? "トレーの硬貨 − お会計 ＝ お釣り" : ""}
+          {isChangeMode
+            ? `${hasBills ? "トレーの現金" : "トレーの硬貨"} − お会計 ＝ お釣り`
+            : ""}
         </span>
-        <span className={urgent ? "text-rose-300" : "text-[#9bb4a8]"}>
-          {remaining.toFixed(1)}秒
+        <span
+          className={
+            noTimeLimit
+              ? "text-sky-300"
+              : urgent
+                ? "text-rose-300"
+                : "text-[#9bb4a8]"
+          }
+        >
+          {noTimeLimit ? "∞ のんびり" : `${remaining.toFixed(1)}秒`}
         </span>
       </div>
     </section>
