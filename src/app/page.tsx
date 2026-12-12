@@ -145,9 +145,9 @@ export default function Home() {
         setSpend30kState((prev) =>
           prev
             ? {
-              ...prev,
-              elapsedSeconds: Number((prev.elapsedSeconds + 0.1).toFixed(1)),
-            }
+                ...prev,
+                elapsedSeconds: Number((prev.elapsedSeconds + 0.1).toFixed(1)),
+              }
             : prev,
         );
         return;
@@ -197,10 +197,7 @@ export default function Home() {
   }, [screen, gameMode, score, combo, bestScore, bestCombo]);
 
   const showSpendFeedback = useCallback(
-    (
-      type: "exact" | "clean" | "normal" | "error",
-      text: string,
-    ) => {
+    (type: "exact" | "clean" | "normal" | "error", text: string) => {
       if (feedbackTimerRef.current) {
         window.clearTimeout(feedbackTimerRef.current);
       }
@@ -378,8 +375,7 @@ export default function Home() {
       const timeBonus =
         difficulty === "easy" ? 20 : Math.max(0, Math.round(remaining * 10));
       const newScore =
-        score +
-        Math.round((100 + timeBonus + clearBonus) * diffMultiplier);
+        score + Math.round((100 + timeBonus + clearBonus) * diffMultiplier);
 
       setScore(newScore);
       setCombo(newCombo);
@@ -442,64 +438,70 @@ export default function Home() {
   const hasBills = (customer.bills?.length ?? 0) > 0;
 
   return (
-    <main className="safe-screen relative mx-auto flex h-[100dvh] max-h-[100dvh] w-full max-w-[480px] select-none flex-col gap-2 overflow-hidden bg-[radial-gradient(ellipse_at_50%_0%,#1b3229_0%,#0b1713_52%,#07110e_100%)] px-3 text-white">
-      <div className="flex items-center justify-between px-1 pt-1">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#e6a53a] text-lg shadow-lg">
+    <main className="safe-screen relative mx-auto flex h-[100dvh] max-h-[100dvh] w-full max-w-[480px] select-none flex-col gap-1.5 overflow-hidden bg-[radial-gradient(ellipse_at_50%_0%,#1b3229_0%,#0b1713_52%,#07110e_100%)] px-2.5 pb-1.5 text-white">
+      {/* 最上部ヘッダー：スマホ幅でも絶対に折り返さない */}
+      <div className="flex shrink-0 items-center justify-between gap-1.5 px-0.5 pt-1">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#e6a53a] text-base font-black shadow-md">
             ¥
           </div>
-          <span className="text-xs font-black tracking-[.16em] text-[#f5e9c9]">
+          <span className="truncate text-xs font-black tracking-[.1em] text-[#f5e9c9]">
             レジさばき
           </span>
           {screen === "playing" && (
             <span
-              className={`rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${isSpend30k
+              className={`shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${
+                isSpend30k
                   ? "bg-emerald-400 text-[#092118]"
                   : difficulty === "hard"
                     ? "bg-rose-500/80 text-white"
                     : difficulty === "easy"
                       ? "bg-sky-400/80 text-[#0c222b]"
                       : "bg-[#ffd276]/25 text-[#ffd276]"
-                }`}
+              }`}
             >
-              {isSpend30k ? "3万円モード" : difficulty}
+              {isSpend30k ? "3万円" : difficulty}
             </span>
           )}
         </div>
-        <div className="flex items-center gap-2">
+
+        <div className="flex shrink-0 items-center gap-1.5">
           {isSpend30k ? (
-            <span className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-black tracking-wider text-emerald-300 tabular-nums">
+            <span className="whitespace-nowrap rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-black tabular-nums text-emerald-300">
               {spend30kState
                 ? `${spend30kState.elapsedSeconds.toFixed(1)}秒`
                 : "全5店舗"}
             </span>
           ) : (
-            <span className="rounded-full border border-[#ffd276]/30 bg-[#ffd276]/10 px-2.5 py-0.5 text-[10px] font-black tracking-wider text-[#ffd276]">
+            <span className="whitespace-nowrap rounded-full border border-[#ffd276]/30 bg-[#ffd276]/10 px-2 py-0.5 text-[10px] font-black text-[#ffd276]">
               {screen === "playing"
-                ? `あと ${remainingTarget} 人`
-                : `ノルマ ${TARGET_CUSTOMERS} 人`}
+                ? `あと${remainingTarget}人`
+                : `ノルマ${TARGET_CUSTOMERS}人`}
             </span>
           )}
+
           {screen === "playing" ? (
             <>
-              <button
-                type="button"
-                onClick={() => void toggleMute()}
-                aria-label={muted ? "サウンドをオン" : "サウンドをオフ"}
-                className="flex h-6 items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2 text-[10px] font-bold text-white active:scale-95"
-              >
-                <span>{muted ? "🔇" : "♫"}</span>
-              </button>
+              {isSpend30k && (
+                <button
+                  type="button"
+                  onClick={() => void toggleMute()}
+                  aria-label={muted ? "サウンドをオン" : "サウンドをオフ"}
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 text-[11px] font-bold text-white active:scale-95"
+                >
+                  {muted ? "🔇" : "♫"}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={backToTop}
-                className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-[#f5e9c9] transition hover:bg-white/15 active:scale-95"
+                className="shrink-0 whitespace-nowrap rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[10px] font-bold text-[#f5e9c9] transition hover:bg-white/15 active:scale-95"
               >
                 トップへ
               </button>
             </>
           ) : (
-            <span className="text-[9px] font-bold tracking-[.15em] text-white/35">
+            <span className="whitespace-nowrap text-[9px] font-bold tracking-[.12em] text-white/35">
               BRAIN LAB
             </span>
           )}
