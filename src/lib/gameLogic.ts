@@ -87,13 +87,8 @@ export const getCustomerTier = (number: number): CustomerTier => {
 
 const sizeByValue: Record<CoinValue, number> = { 1: 58, 5: 64, 10: 70, 50: 66, 100: 70, 500: 82 };
 
-/**
- * 紙幣をトレイ奥側〜中央に扇状・ずらし配置する
- * - 左上の額面数字（10000 / 5000 / 1000）が隠れないよう少しずつ右下にずらす
- */
 export function placeBills(values: BillValue[]): Bill[] {
   if (values.length === 0) return [];
-  // 高額紙幣が下（奥）、千円札が上（手前）になるよう降順ソート
   const sorted = [...values].sort((a, b) => b - a);
   const count = sorted.length;
 
@@ -113,11 +108,6 @@ export function placeBills(values: BillValue[]): Bill[] {
   });
 }
 
-/**
- * 硬貨をトレイに配置する
- * - hasBills=true のときは紙幣の下半分〜手前側（y: 44〜82%）を中心に配置し、
- *   紙幣の上部にある額面数字を隠さずに「お札の上に小銭が乗る」状態を再現する
- */
 export function placeCoins(values: CoinValue[], hasBills = false): Coin[] {
   const shuffled = [...values];
   for (let i = shuffled.length - 1; i > 0; i--) {
@@ -148,11 +138,6 @@ export function placeCoins(values: CoinValue[], hasBills = false): Coin[] {
   return placed;
 }
 
-/**
- * 現実的な「お釣り計算」の出題を生成する
- * - パターン1: 大玉（500円や100円）で支払って10円単位のお釣りをもらう
- * - パターン2: お釣りが100円・50円・10円ピッタリになるように端数を足して出す（現場あるある）
- */
 function generateRealisticChange(number: number): { values: CoinValue[]; billAmount: number; answer: number } {
   const isTrickCustomer = Math.random() < 0.55;
 
@@ -198,8 +183,100 @@ function generateRealisticChange(number: number): { values: CoinValue[]; billAmo
   };
 }
 
-export function generateCustomer(number: number, mode: GameMode = 'count'): CustomerData {
+/**
+ * Hardモード（ベテラン店員）用の紙幣＋硬貨ミックス出題生成
+ */
+function generateHardCustomer(number: number, mode: GameMode, tier: CustomerTier): CustomerData {
+  // 紙幣の組み合わせ（1〜3枚）
+  const billSets: BillValue[][] =
+    number <= 4
+      ? [[1000], [1000, 1000], [5000]]
+      : number <= 9
+        ? [[5000], [5000, 1000], [1000, 1000, 1000], [10000]]
+        : [[10000], [10000, 1000], [5000, 1000, 1000], [10000, 5000]];
+  const billValues = billSets[Math.floor(Math.random() * billSets.length)];
+  const billSum = billValues.reduce((a, b) => a + b, 0);
+
+  if (mode === 'change') {
+    // 55%は「お釣りキリよくする端数出し客」
+    const isTrick = Math.random() < 0.55;
+    if (isTrick) {
+      const cleanChanges = [500, 1000, 100, 200, 50, 1500];
+      const targetChange = cleanChanges[Math.floor(Math.random() * cleanChanges.length)];
+      const extraOptions: CoinValue[][] = [
+        [100, 10],
+        [500, 30 as never].length ? [500, 10, 10, 10] : [500],
+        [100, 50],
+        [50, 10, 10],
+        [100, 100, 5],
+        [500, 50, 1, 1],
+      ];
+      const coinValues = extraOptions[Math.floor(Math.random() * extraOptions.length)];
+      const coinSum = coinValues.reduce((a, b) => a + b, 0);
+      const total = billSum + coinSum;
+      const billAmount = total - targetChange;
+
+      if (billAmount > 0) {
+        return {
+          bills: placeBills(billValues),
+          coins: placeCoins(coinValues, true),
+          total,
+          billAmount,
+          answer: targetChange,
+          seconds: tier.seconds + 3.5,
+        };
+      }
+    }
+
+    // 通常の紙幣お釣り計算（10円単位・後半はたまに1円単位）
+    const extraCoinsPool: CoinValue[][] = [[], [100], [500], [100, 10], [50, 10, 10]];
+    const coinValues = extraCoinsPool[Math.floor(Math.random() * extraCoinsPool.length)];
+    const total = billSum + coinValues.reduce((a, b) => a + b, 0);
+    const step = number >= 8 && Math.random() < 0.35 ? 1 : 10;
+    const minBill = Math.max(100, Math.floor((total * 0.25) / step) * step);
+    const maxBill = Math.max(minBill + step, Math.floor((total - step) / step) * step);
+    const stepsCount = Math.max(1, Math.floor((maxBill - minBill) / step));
+    const billAmount = minBill + Math.floor(Math.random() * stepsCount) * step;
+
+    return {
+      bills: placeBills(billValues),
+      coins: placeCoins(coinValues, true),
+      total,
+      billAmount,
+      answer: total - billAmount,
+      seconds: tier.seconds + 3.5,
+    };
+  }
+
+  // count / flash モード（紙幣＋硬貨1〜4枚）
+  const coinCount = mode === 'flash' ? 1 + Math.floor(Math.random() * 2) : 2 + Math.floor(Math.random() * 3);
+  const coinValues: CoinValue[] = [];
+  for (let i = 0; i < coinCount; i++) {
+    coinValues.push(tier.values[Math.floor(Math.random() * tier.values.length)]);
+  }
+  const total = billSum + coinValues.reduce((a, b) => a + b, 0);
+
+  return {
+    bills: placeBills(billValues),
+    coins: placeCoins(coinValues, true),
+    total,
+    answer: total,
+    seconds: tier.seconds + 2.5,
+    hideAfter: mode === 'flash' ? (number <= 5 ? 2.2 : number <= 10 ? 1.8 : 1.4) : undefined,
+  };
+}
+
+export function generateCustomer(
+  number: number,
+  mode: GameMode = 'count',
+  difficulty: Difficulty = 'normal'
+): CustomerData {
   const tier = getCustomerTier(number);
+
+  // Hardモードは紙幣＋硬貨のミックス問題を生成
+  if (difficulty === 'hard') {
+    return generateHardCustomer(number, mode, tier);
+  }
 
   if (mode === 'change') {
     const realistic = generateRealisticChange(number);

@@ -10,6 +10,7 @@ import {
   generateCustomer,
   getCustomerTier,
   type CustomerData,
+  type Difficulty,
   type GameMode,
 } from "@/lib/gameLogic";
 import {
@@ -26,6 +27,7 @@ import {
 
 const INITIAL_CUSTOMER: CustomerData = {
   coins: [],
+  bills: [],
   total: 0,
   answer: 0,
   seconds: 8,
@@ -37,6 +39,7 @@ export default function Home() {
     "title" | "playing" | "clear" | "gameover"
   >("title");
   const [gameMode, setGameMode] = useState<GameMode>("count");
+  const [difficulty, setDifficulty] = useState<Difficulty>("normal");
   const [muted, setMutedState] = useState(true);
   const [queue, setQueue] = useState(2);
   const [combo, setCombo] = useState(0);
@@ -47,13 +50,14 @@ export default function Home() {
   const [trayHidden, setTrayHidden] = useState(false);
   const [input, setInput] = useState("");
   const [remaining, setRemaining] = useState(8);
-  const [totalElapsed, setTotalElapsed] = useState(0); // 脳年齢算出用の累計経過秒数
+  const [totalElapsed, setTotalElapsed] = useState(0);
   const [bestScore, setBestScore] = useState(0);
   const [bestCombo, setBestCombo] = useState(0);
 
   const latest = useRef({
     screen,
     gameMode,
+    difficulty,
     queue,
     remaining,
     customerNo,
@@ -64,6 +68,7 @@ export default function Home() {
   latest.current = {
     screen,
     gameMode,
+    difficulty,
     queue,
     remaining,
     customerNo,
@@ -94,15 +99,18 @@ export default function Home() {
     return () => window.clearTimeout(hideTimer);
   }, [screen, customer]);
 
-  const nextCustomer = useCallback((number: number, mode: GameMode) => {
-    const next = generateCustomer(number, mode);
-    setCustomerNo(number);
-    setCustomer(next);
-    setRemaining(next.seconds);
-    setTrayHidden(false);
-    setInput("");
-    playCoin();
-  }, []);
+  const nextCustomer = useCallback(
+    (number: number, mode: GameMode, diff: Difficulty) => {
+      const next = generateCustomer(number, mode, diff);
+      setCustomerNo(number);
+      setCustomer(next);
+      setRemaining(next.seconds);
+      setTrayHidden(false);
+      setInput("");
+      playCoin();
+    },
+    [],
+  );
 
   useEffect(() => {
     if (screen !== "playing") return;
@@ -110,6 +118,10 @@ export default function Home() {
       const state = latest.current;
       if (state.screen !== "playing") return;
       setTotalElapsed((t) => t + 0.1);
+
+      // Easyモードは制限時間なし（時間切れにならない）
+      if (state.difficulty === "easy") return;
+
       if (state.remaining <= 0.1) {
         const newQueue = Math.min(10, state.queue + 2);
         setQueue(newQueue);
@@ -119,7 +131,7 @@ export default function Home() {
           setScreen("gameover");
           return;
         }
-        nextCustomer(state.customerNo + 1, state.gameMode);
+        nextCustomer(state.customerNo + 1, state.gameMode, state.difficulty);
       } else {
         setRemaining((value) => Math.max(0, value - 0.1));
       }
@@ -151,7 +163,7 @@ export default function Home() {
     setMuted(false);
     setMutedState(false);
     startBgm();
-    const first = generateCustomer(1, gameMode);
+    const first = generateCustomer(1, gameMode, difficulty);
     setCustomerNo(1);
     setClearedCount(0);
     setTotalElapsed(0);
@@ -166,7 +178,6 @@ export default function Home() {
     playCoin();
   };
 
-  // ゲームを中断または終了後にトップ画面（メニュー選択）へ戻る
   const backToTop = useCallback(() => {
     stopBgm();
     setCustomerNo(1);
@@ -190,9 +201,10 @@ export default function Home() {
       playKey();
       return;
     }
+    const maxDigits = difficulty === "hard" ? 5 : 4;
     if (key !== "確定") {
       setInput((value) => {
-        if (value.length >= 4) return value;
+        if (value.length >= maxDigits) return value;
         if (value === "0") return key;
         return `${value}${key}`;
       });
@@ -203,14 +215,17 @@ export default function Home() {
       playKey();
       return;
     }
-    // モードごとの正解（合計金額 or お釣り金額）と照合
     if (Number(input) === customer.answer) {
       playCorrect();
       const newCombo = combo + 1;
       const newCleared = clearedCount + 1;
       const clearBonus = newCleared >= TARGET_CUSTOMERS ? (10 - queue) * 50 : 0;
+      const diffMultiplier = difficulty === "hard" ? 1.5 : 1;
+      const timeBonus =
+        difficulty === "easy" ? 20 : Math.max(0, Math.round(remaining * 10));
       const newScore =
-        score + 100 + Math.max(0, Math.round(remaining * 10)) + clearBonus;
+        score +
+        Math.round((100 + timeBonus + clearBonus) * diffMultiplier);
 
       setScore(newScore);
       setCombo(newCombo);
@@ -224,12 +239,11 @@ export default function Home() {
 
       const newQueue = newCombo % 5 === 0 ? Math.max(0, queue - 1) : queue;
       setQueue(newQueue);
-      nextCustomer(customerNo + 1, gameMode);
+      nextCustomer(customerNo + 1, gameMode, difficulty);
     } else {
       playWrong();
       setInput("");
       setCombo(0);
-      // フラッシュ記憶モードでミスした時は再確認できるよう一瞬トレーを再表示
       if (gameMode === "flash") {
         setTrayHidden(false);
         window.setTimeout(() => {
@@ -264,6 +278,7 @@ export default function Home() {
   const tier = getCustomerTier(customerNo);
   const remainingTarget = Math.max(0, TARGET_CUSTOMERS - clearedCount);
   const avgSeconds = clearedCount > 0 ? totalElapsed / clearedCount : 0;
+  const hasBills = (customer.bills?.length ?? 0) > 0;
 
   return (
     <main className="safe-screen relative mx-auto flex h-[100dvh] max-h-[100dvh] w-full max-w-[480px] select-none flex-col gap-2 overflow-hidden bg-[radial-gradient(ellipse_at_50%_0%,#1b3229_0%,#0b1713_52%,#07110e_100%)] px-3 text-white">
@@ -275,6 +290,18 @@ export default function Home() {
           <span className="text-xs font-black tracking-[.16em] text-[#f5e9c9]">
             レジさばき
           </span>
+          {screen === "playing" && (
+            <span
+              className={`rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${difficulty === "hard"
+                  ? "bg-rose-500/80 text-white"
+                  : difficulty === "easy"
+                    ? "bg-sky-400/80 text-[#0c222b]"
+                    : "bg-[#ffd276]/25 text-[#ffd276]"
+                }`}
+            >
+              {difficulty}
+            </span>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <span className="rounded-full border border-[#ffd276]/30 bg-[#ffd276]/10 px-2.5 py-0.5 text-[10px] font-black tracking-wider text-[#ffd276]">
@@ -313,11 +340,17 @@ export default function Home() {
           remaining={remaining}
           duration={customer.seconds}
           billAmount={customer.billAmount}
+          noTimeLimit={difficulty === "easy"}
+          hasBills={hasBills}
         />
       </div>
 
       <section className="min-h-0 flex-1 py-0.5">
-        <CoinTray coins={customer.coins} hidden={trayHidden} />
+        <CoinTray
+          coins={customer.coins}
+          bills={customer.bills}
+          hidden={trayHidden}
+        />
       </section>
 
       <div className="mb-0.5 flex items-center justify-between px-2 text-[9px] font-bold tracking-widest text-[#91a89b]">
@@ -348,6 +381,8 @@ export default function Home() {
           mode={screen}
           gameMode={gameMode}
           onSelectGameMode={(m) => setGameMode(m)}
+          difficulty={difficulty}
+          onSelectDifficulty={(d) => setDifficulty(d)}
           score={score}
           customers={clearedCount}
           targetCustomers={TARGET_CUSTOMERS}

@@ -169,7 +169,6 @@ export default function BillSvg({
             />
 
             {/* ==================== 3. 彩紋（ギロシェ）＆右側の肖像メダリオン ==================== */}
-            {/* 右側の肖像フレーム（重厚な楕円メダリオン） */}
             <g transform="translate(154, 52)">
                 <ellipse
                     cx="0"
@@ -192,7 +191,6 @@ export default function BillSvg({
                     strokeDasharray="1.2 1.2"
                     opacity="0.65"
                 />
-                {/* 肖像シルエット（抽象化したクラシカルな胸像） */}
                 <circle cx="0" cy="-8" r="9.5" fill={c.inkSub} opacity="0.28" />
                 <path
                     d="M -18 22 C -18 8, -9 3, 0 3 C 9 3, 18 8, 18 22 Z"
@@ -202,7 +200,7 @@ export default function BillSvg({
             </g>
 
             {/* ==================== 4. 額面数字・表記（硬貨が重なっても見やすい配置） ==================== */}
-            {/* 左上の大きな額面数字（トレイで重ねたときに最優先で見える位置） */}
+            {/* 左上の大きな額面数字 */}
             <g fontFamily="sans-serif" fontWeight="900">
                 <text
                     x="13"
@@ -240,7 +238,7 @@ export default function BillSvg({
                 日本銀行券
             </text>
 
-            {/* 左下の漢数字表記（「一万円」「五千円」「千円」） */}
+            {/* 左下の漢数字表記 */}
             <text
                 x="13"
                 y="87"
