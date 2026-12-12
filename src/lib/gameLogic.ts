@@ -87,6 +87,12 @@ export const getCustomerTier = (number: number): CustomerTier => {
 
 const sizeByValue: Record<CoinValue, number> = { 1: 58, 5: 64, 10: 70, 50: 66, 100: 70, 500: 82 };
 
+const billWidthByValue: Record<BillValue, number> = {
+  1000: 212,  // 実寸 150mm × 76mm 比率
+  5000: 220,  // 実寸 156mm × 76mm 比率
+  10000: 226, // 実寸 160mm × 76mm 比率
+};
+
 export function placeBills(values: BillValue[]): Bill[] {
   if (values.length === 0) return [];
   const sorted = [...values].sort((a, b) => b - a);
@@ -94,16 +100,16 @@ export function placeBills(values: BillValue[]): Bill[] {
 
   return sorted.map((value, i) => {
     const offsetIndex = i - (count - 1) / 2;
-    const x = Math.min(72, Math.max(28, 46 + offsetIndex * 9 + (Math.random() * 3 - 1.5)));
-    const y = Math.min(54, Math.max(30, 39 + i * 3.5));
-    const rotation = offsetIndex * 4.5 + (Math.random() * 4 - 2);
+    const x = Math.min(68, Math.max(32, 48 + offsetIndex * 11 + (Math.random() * 3 - 1.5)));
+    const y = Math.min(54, Math.max(33, 41 + i * 4));
+    const rotation = offsetIndex * 4 + (Math.random() * 3 - 1.5);
     return {
       id: i,
       value,
       x,
       y,
       rotation,
-      width: 158,
+      width: billWidthByValue[value],
     };
   });
 }
