@@ -1,10 +1,19 @@
+import type { BillValue } from '@/components/BillSvg';
+
 export type CoinValue = 1 | 5 | 10 | 50 | 100 | 500;
+export type { BillValue };
+export type MoneyValue = CoinValue | BillValue;
+
 export type Coin = { id: number; value: CoinValue; x: number; y: number; rotation: number; size: number };
+export type Bill = { id: number; value: BillValue; x: number; y: number; rotation: number; width: number };
+
 export type GameMode = 'count' | 'change' | 'flash';
+export type Difficulty = 'easy' | 'normal' | 'hard';
 
 export type CustomerData = {
   coins: Coin[];
-  total: number;       // トレー上の硬貨合計
+  bills?: Bill[];       // 紙幣（Hardモード・3万円モード等で使用）
+  total: number;       // トレー上の現金合計（紙幣＋硬貨）
   billAmount?: number; // お釣りモード時の「お会計額」
   answer: number;      // プレイヤーが入力すべき正解金額
   seconds: number;
@@ -78,8 +87,38 @@ export const getCustomerTier = (number: number): CustomerTier => {
 
 const sizeByValue: Record<CoinValue, number> = { 1: 58, 5: 64, 10: 70, 50: 66, 100: 70, 500: 82 };
 
-function placeCoins(values: CoinValue[]): Coin[] {
-  // シャッフル
+/**
+ * 紙幣をトレイ奥側〜中央に扇状・ずらし配置する
+ * - 左上の額面数字（10000 / 5000 / 1000）が隠れないよう少しずつ右下にずらす
+ */
+export function placeBills(values: BillValue[]): Bill[] {
+  if (values.length === 0) return [];
+  // 高額紙幣が下（奥）、千円札が上（手前）になるよう降順ソート
+  const sorted = [...values].sort((a, b) => b - a);
+  const count = sorted.length;
+
+  return sorted.map((value, i) => {
+    const offsetIndex = i - (count - 1) / 2;
+    const x = Math.min(72, Math.max(28, 46 + offsetIndex * 9 + (Math.random() * 3 - 1.5)));
+    const y = Math.min(54, Math.max(30, 39 + i * 3.5));
+    const rotation = offsetIndex * 4.5 + (Math.random() * 4 - 2);
+    return {
+      id: i,
+      value,
+      x,
+      y,
+      rotation,
+      width: 158,
+    };
+  });
+}
+
+/**
+ * 硬貨をトレイに配置する
+ * - hasBills=true のときは紙幣の下半分〜手前側（y: 44〜82%）を中心に配置し、
+ *   紙幣の上部にある額面数字を隠さずに「お札の上に小銭が乗る」状態を再現する
+ */
+export function placeCoins(values: CoinValue[], hasBills = false): Coin[] {
   const shuffled = [...values];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -91,13 +130,14 @@ function placeCoins(values: CoinValue[]): Coin[] {
     const value = shuffled[i];
     const size = sizeByValue[value];
     const radius = size / 2;
-    let point = { x: 50, y: 50 };
+    let point = { x: 50, y: hasBills ? 64 : 50 };
+
     for (let attempt = 0; attempt < 50; attempt++) {
-      const x = 15 + Math.random() * 70;
-      const y = 24 + Math.random() * 52;
+      const x = hasBills ? 18 + Math.random() * 64 : 15 + Math.random() * 70;
+      const y = hasBills ? 45 + Math.random() * 36 : 24 + Math.random() * 52;
       const clear = placed.every((coin) => {
         const dx = ((x - coin.x) / 100) * 330;
-        const dy = ((y - coin.y) / 100) * 185;
+        const dy = ((y - coin.y) / 100) * (hasBills ? 220 : 185);
         return Math.hypot(dx, dy) >= (radius + coin.size / 2) * 0.75;
       });
       point = { x, y };
@@ -114,18 +154,15 @@ function placeCoins(values: CoinValue[]): Coin[] {
  * - パターン2: お釣りが100円・50円・10円ピッタリになるように端数を足して出す（現場あるある）
  */
 function generateRealisticChange(number: number): { values: CoinValue[]; billAmount: number; answer: number } {
-  const isTrickCustomer = Math.random() < 0.55; // 55%は「お釣りキリよくする端数出し客」
+  const isTrickCustomer = Math.random() < 0.55;
 
   if (isTrickCustomer) {
-    // 目標のお釣り（スッキリした硬貨1〜2枚になる金額）
     const cleanChanges = number <= 4 ? [50, 100, 10, 20] : [100, 50, 150, 200, 30, 500];
     const targetChange = cleanChanges[Math.floor(Math.random() * cleanChanges.length)];
 
-    // ベースの大玉（500円 or 100円×2〜4）
     const baseCoins: CoinValue[] =
       targetChange >= 100 || Math.random() < 0.6 ? [500] : [100, 100];
 
-    // 客が追加で出す端数小銭（お釣りをスッキリさせるため）
     const extraOptions: CoinValue[][] =
       number <= 5
         ? [[10], [10, 10], [50], [5], [1, 1, 1]]
@@ -141,7 +178,6 @@ function generateRealisticChange(number: number): { values: CoinValue[]; billAmo
     }
   }
 
-  // パターン1: 500円玉1〜2枚や100円玉数枚でポンと払う（現実の買い物額）
   const bigCoinSets: CoinValue[][] =
     number <= 4
       ? [[100], [100, 100], [500]]
@@ -149,9 +185,8 @@ function generateRealisticChange(number: number): { values: CoinValue[]; billAmo
   const values = bigCoinSets[Math.floor(Math.random() * bigCoinSets.length)];
   const total = values.reduce((a, b) => a + b, 0);
 
-  // 買い物らしい10円単位（後半はたまに1円単位）の請求額を作る
   const step = number >= 8 && Math.random() < 0.35 ? 1 : 10;
-  const minBill = Math.max(step, Math.floor(total * 0.25 / step) * step);
+  const minBill = Math.max(step, Math.floor((total * 0.25) / step) * step);
   const maxBill = Math.max(minBill + step, Math.floor((total - step) / step) * step);
   const stepsCount = Math.max(1, Math.floor((maxBill - minBill) / step));
   const billAmount = minBill + Math.floor(Math.random() * stepsCount) * step;
@@ -166,13 +201,13 @@ function generateRealisticChange(number: number): { values: CoinValue[]; billAmo
 export function generateCustomer(number: number, mode: GameMode = 'count'): CustomerData {
   const tier = getCustomerTier(number);
 
-  // お釣り暗算モードは現実的な支払いパターンで生成
   if (mode === 'change') {
     const realistic = generateRealisticChange(number);
     const coins = placeCoins(realistic.values);
     const total = realistic.values.reduce((sum, v) => sum + v, 0);
     return {
       coins,
+      bills: [],
       total,
       billAmount: realistic.billAmount,
       answer: realistic.answer,
@@ -203,10 +238,10 @@ export function generateCustomer(number: number, mode: GameMode = 'count'): Cust
   const total = values.reduce((sum, value) => sum + value, 0);
 
   if (mode === 'flash') {
-    // 進行度に応じてシャッタースピードが速くなる（1.8秒 → 1.4秒 → 1.1秒）
     const hideAfter = number <= 5 ? 1.8 : number <= 10 ? 1.4 : 1.1;
     return {
       coins: placed,
+      bills: [],
       total,
       answer: total,
       seconds: tier.seconds + 1.0,
@@ -216,6 +251,7 @@ export function generateCustomer(number: number, mode: GameMode = 'count'): Cust
 
   return {
     coins: placed,
+    bills: [],
     total,
     answer: total,
     seconds: tier.seconds,
