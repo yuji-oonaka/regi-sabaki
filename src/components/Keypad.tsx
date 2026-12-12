@@ -38,9 +38,8 @@ export default function Keypad({
             <button
               key={key}
               onClick={() => onKey(key)}
-              className={`h-[clamp(40px,7.1vh,54px)] rounded-xl text-lg font-black text-white ${
-                isConfirm ? "key-main text-[15px]" : "key"
-              } ${isClear ? "text-rose-200" : ""}`}
+              className={`h-[clamp(40px,7.1vh,54px)] rounded-xl text-lg font-black text-white ${isConfirm ? "key-main text-[15px]" : "key"
+                } ${isClear ? "text-rose-200" : ""}`}
               aria-label={
                 isConfirm ? "金額を確定" : isClear ? "入力をクリア" : key
               }

@@ -51,8 +51,8 @@ export default function CoinTray({ coins, bills = [], hidden = false }: CoinTray
           <div
             key={`coin-${coin.id}`}
             className={`coin-animate absolute ${hasBills
-                ? "drop-shadow-[0_4px_6px_rgba(0,0,0,0.55)]"
-                : "drop-shadow-[0_2px_4px_rgba(0,0,0,0.35)]"
+              ? "drop-shadow-[0_4px_6px_rgba(0,0,0,0.55)]"
+              : "drop-shadow-[0_2px_4px_rgba(0,0,0,0.35)]"
               }`}
             style={{
               left: `${coin.x}%`,
