@@ -65,10 +65,10 @@ export default function CustomerBar({
       <div className="relative h-2 overflow-hidden rounded-full bg-black/35">
         <div
           className={`h-full rounded-full transition-[width] duration-100 ${noTimeLimit
-              ? "bg-gradient-to-r from-sky-400 to-teal-300"
-              : urgent
-                ? "bg-rose-400 timer-low"
-                : "bg-gradient-to-r from-emerald-400 to-lime-300"
+            ? "bg-gradient-to-r from-sky-400 to-teal-300"
+            : urgent
+              ? "bg-rose-400 timer-low"
+              : "bg-gradient-to-r from-emerald-400 to-lime-300"
             }`}
           style={{ width: `${ratio * 100}%` }}
         />

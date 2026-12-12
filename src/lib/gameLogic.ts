@@ -7,7 +7,7 @@ export type MoneyValue = CoinValue | BillValue;
 export type Coin = { id: number; value: CoinValue; x: number; y: number; rotation: number; size: number };
 export type Bill = { id: number; value: BillValue; x: number; y: number; rotation: number; width: number };
 
-export type GameMode = 'count' | 'change' | 'flash';
+export type GameMode = 'count' | 'change' | 'flash' | 'spend30k';
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
 export type CustomerData = {
